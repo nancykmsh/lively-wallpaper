@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>記事本數位與類比時鐘</title>
+    <title>記事本數位與類比時鐘 - 自動學期週次版</title>
     <style>
         :root {
             --accent: #6aa84f;
@@ -152,7 +152,7 @@
         }
 
         #dateModalBox {
-            width: min(90vw, 360px);
+            width: min(90vw, 380px);
             background: #141812;
             border: 2px solid var(--accent);
             border-radius: 12px;
@@ -166,6 +166,11 @@
         #dateModalBox label {
             font-size: 16px;
             color: var(--accent);
+        }
+
+        #autoInfo {
+            font-size: 13px;
+            color: #9ec48d;
         }
 
         #schoolDateInput {
@@ -186,12 +191,18 @@
         }
 
         .modal-btns button {
-            padding: 6px 14px;
+            padding: 6px 12px;
             font-size: 14px;
             font-family: inherit;
             border: none;
             border-radius: 6px;
             cursor: pointer;
+        }
+
+        #resetAutoBtn {
+            margin-right: auto;
+            background: #3a4635;
+            color: #d6eccb;
         }
 
         #cancelBtn {
@@ -244,17 +255,19 @@
                 </div>
             </div>
 
-            <button id="changeButton" type="button" onclick="openDateModal(event)">更改開學日</button>
+            <button id="changeButton" type="button" onclick="openDateModal(event)">微調開學日</button>
         </div>
 
-        <div id="weekDisplay">尚未設定開學日</div>
+        <div id="weekDisplay">Week 1</div>
     </div>
 
     <div id="dateModal" onclick="handleBackdropClick(event)">
         <div id="dateModalBox">
-            <label for="schoolDateInput">輸入開學日期（YYYY-MM-DD）</label>
+            <label for="schoolDateInput">微調開學日期（遇春節或補班調整時使用）</label>
+            <div id="autoInfo"></div>
             <input id="schoolDateInput" type="date">
             <div class="modal-btns">
+                <button id="resetAutoBtn" type="button" onclick="resetToAuto()">恢復自動</button>
                 <button id="cancelBtn" type="button" onclick="closeDateModal()">取消</button>
                 <button id="saveBtn" type="button" onclick="saveDate()">儲存</button>
             </div>
@@ -264,7 +277,7 @@
     <div id="toastNotice"></div>
 
     <script>
-        const STORAGE_KEY = 'SchoolStartDate';
+        const OVERRIDE_KEY = 'SchoolStartDateOverride';
         const MS_PER_DAY = 86400000;
         const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -277,24 +290,18 @@
         const secondHand = document.getElementById('secondHand');
         const modalEl = document.getElementById('dateModal');
         const dateInput = document.getElementById('schoolDateInput');
+        const autoInfoEl = document.getElementById('autoInfo');
         const toastEl = document.getElementById('toastNotice');
 
-        let fallbackStartDate = null;
+        let fallbackOverride = null;
         let toastTimer = null;
 
-        function getStartDate() {
-            try {
-                return localStorage.getItem(STORAGE_KEY);
-            } catch (_) {
-                return fallbackStartDate;
-            }
+        function pad2(n) {
+            return n < 10 ? '0' + n : String(n);
         }
 
-        function setStartDate(val) {
-            fallbackStartDate = val;
-            try {
-                localStorage.setItem(STORAGE_KEY, val);
-            } catch (_) {}
+        function formatDateStr(dt) {
+            return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
         }
 
         function parseDate(str) {
@@ -311,21 +318,80 @@
             return dt;
         }
 
-        function calcWeek(startStr) {
-            const start = parseDate(startStr);
-            if (!start) return '開學日格式錯誤';
-            const now = new Date();
+        // 若遇到週六(6)順延2天至週一，週日(0)順延1天至週一
+        function shiftWeekendToMonday(dateObj) {
+            const dow = dateObj.getDay();
+            const offset = dow === 6 ? 2 : (dow === 0 ? 1 : 0);
+            return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + offset);
+        }
+
+        // 依據台灣高級中等以下學校規律自動推算當學期開學日：
+        // - 第一學期（8月~隔年1月）：該學年 9/1（遇假日順延至週一）
+        // - 第二學期（2月~7月）：該年 2/11（遇假日順延至週一）
+        function getAutoSchoolStartDate(now = new Date()) {
+            const y = now.getFullYear();
+            const m = now.getMonth() + 1;
+
+            if (m >= 8) {
+                return shiftWeekendToMonday(new Date(y, 8, 1));      // 當年 9/1
+            } else if (m === 1) {
+                return shiftWeekendToMonday(new Date(y - 1, 8, 1));  // 去年 9/1
+            } else {
+                return shiftWeekendToMonday(new Date(y, 1, 11));     // 當年 2/11
+            }
+        }
+
+        function getOverrideDate() {
+            try {
+                return localStorage.getItem(OVERRIDE_KEY);
+            } catch (_) {
+                return fallbackOverride;
+            }
+        }
+
+        function setOverrideDate(val) {
+            fallbackOverride = val;
+            try {
+                if (val) {
+                    localStorage.setItem(OVERRIDE_KEY, val);
+                } else {
+                    localStorage.removeItem(OVERRIDE_KEY);
+                }
+            } catch (_) {}
+        }
+
+        function getEffectiveStartDate(now = new Date()) {
+            const overrideStr = getOverrideDate();
+            const overrideDt = parseDate(overrideStr);
+            const autoDt = getAutoSchoolStartDate(now);
+
+            // 若手動覆寫的日期與自動推算日期相差超過 150 天，代表已跨學期，自動切回規律計算
+            if (overrideDt && Math.abs(overrideDt - autoDt) < 150 * MS_PER_DAY) {
+                return overrideDt;
+            }
+            return autoDt;
+        }
+
+        function calcWeekText(now = new Date()) {
+            const start = getEffectiveStartDate(now);
             const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
             const week1Start = new Date(start.getFullYear(), start.getMonth(), start.getDate() - start.getDay());
             const diffDays = Math.floor((today - week1Start) / MS_PER_DAY);
             const weekNum = Math.floor(diffDays / 7) + 1;
+
+            if (weekNum <= 0) {
+                const daysUntil = Math.ceil((start - today) / MS_PER_DAY);
+                return `距離開學還有 ${daysUntil} 天`;
+            }
             return `Week ${weekNum}`;
         }
 
         function openDateModal(e) {
             if (e) e.stopPropagation();
-            const saved = getStartDate();
-            dateInput.value = parseDate(saved) ? saved : '';
+            const autoDt = getAutoSchoolStartDate();
+            const effectiveDt = getEffectiveStartDate();
+            autoInfoEl.textContent = `目前規則自動推算開學日：${formatDateStr(autoDt)}`;
+            dateInput.value = formatDateStr(effectiveDt);
             modalEl.classList.add('open');
         }
 
@@ -343,9 +409,17 @@
                 showToast('請輸入有效日期');
                 return;
             }
-            setStartDate(val);
+            setOverrideDate(val);
             closeDateModal();
-            showToast(`已儲存開學日：${val}`);
+            showToast(`已微調本學期開學日：${val}`);
+            render();
+        }
+
+        function resetToAuto() {
+            setOverrideDate(null);
+            const autoStr = formatDateStr(getAutoSchoolStartDate());
+            closeDateModal();
+            showToast(`已恢復自動推算：${autoStr}`);
             render();
         }
 
@@ -371,10 +445,6 @@
             }
         }
 
-        function pad2(n) {
-            return n < 10 ? '0' + n : String(n);
-        }
-
         function render() {
             const now = new Date();
             const h = now.getHours();
@@ -395,9 +465,7 @@
 
             dateValEl.textContent = `${now.getMonth() + 1}/${now.getDate()}`;
             dayEl.textContent = WEEKDAYS[now.getDay()];
-
-            const saved = getStartDate();
-            weekEl.textContent = saved ? calcWeek(saved) : '尚未設定開學日';
+            weekEl.textContent = calcWeekText(now);
 
             requestAnimationFrame(render);
         }
