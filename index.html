@@ -8,7 +8,7 @@
         :root {
             --accent: #6aa84f;
             --bg: #000000;
-            --clock-size: clamp(110px, 20vmin, 260px);
+            --clock-size: clamp(130px, 24vmin, 340px);
         }
 
         * {
@@ -32,20 +32,19 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            padding: 3vh 4vw;
-            gap: 2.5vh;
+            justify-content: space-evenly;
+            padding: 4vh 5vw;
             cursor: pointer;
         }
 
         #clockContainer {
             position: relative;
             width: 100%;
-            max-width: 1400px;
+            max-width: 1800px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 2.5vh;
+            gap: 4vh;
         }
 
         #topRowContainer {
@@ -53,7 +52,7 @@
             display: flex;
             justify-content: space-between;
             align-items: baseline;
-            font-size: clamp(28px, 6.5vw, 96px);
+            font-size: clamp(28px, min(7vw, 11vh), 130px);
             line-height: 1.1;
         }
 
@@ -62,11 +61,11 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: clamp(24px, 5vw, 80px);
+            gap: clamp(24px, 5vw, 96px);
         }
 
         #digitalTimeDisplay {
-            font-size: clamp(48px, 13vw, 190px);
+            font-size: clamp(48px, min(14vw, 24vh), 260px);
             line-height: 1;
             letter-spacing: 2px;
             white-space: nowrap;
@@ -75,7 +74,7 @@
         #analogClock {
             width: var(--clock-size);
             height: var(--clock-size);
-            border: clamp(4px, 0.7vw, 10px) solid var(--accent);
+            border: clamp(4px, 0.65vw, 12px) solid var(--accent);
             border-radius: 50%;
             position: relative;
             flex-shrink: 0;
@@ -92,31 +91,31 @@
         }
 
         .hour-hand {
-            width: clamp(4px, 0.6vw, 9px);
+            width: clamp(4px, 0.55vw, 10px);
             height: 28%;
         }
 
         .minute-hand {
-            width: clamp(3px, 0.4vw, 6px);
+            width: clamp(3px, 0.38vw, 7px);
             height: 38%;
             opacity: 0.9;
         }
 
         .second-hand {
-            width: clamp(2px, 0.25vw, 4px);
+            width: clamp(2px, 0.22vw, 4px);
             height: 44%;
             opacity: 0.8;
         }
 
         #weekDisplay {
-            font-size: clamp(28px, 6.5vw, 96px);
+            font-size: clamp(28px, min(7vw, 11vh), 130px);
             line-height: 1.15;
             text-align: center;
         }
 
         #changeButton {
             position: absolute;
-            top: -8px;
+            top: -12px;
             right: 0;
             opacity: 0;
             transition: opacity 0.25s ease;
@@ -125,7 +124,7 @@
             border: none;
             border-radius: 6px;
             padding: 8px 14px;
-            font-size: clamp(14px, 1.5vw, 20px);
+            font-size: clamp(14px, 1.4vw, 22px);
             font-family: inherit;
             cursor: pointer;
             z-index: 10;
@@ -318,26 +317,22 @@
             return dt;
         }
 
-        // 若遇到週六(6)順延2天至週一，週日(0)順延1天至週一
         function shiftWeekendToMonday(dateObj) {
             const dow = dateObj.getDay();
             const offset = dow === 6 ? 2 : (dow === 0 ? 1 : 0);
             return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + offset);
         }
 
-        // 依據台灣高級中等以下學校規律自動推算當學期開學日：
-        // - 第一學期（8月~隔年1月）：該學年 9/1（遇假日順延至週一）
-        // - 第二學期（2月~7月）：該年 2/11（遇假日順延至週一）
         function getAutoSchoolStartDate(now = new Date()) {
             const y = now.getFullYear();
             const m = now.getMonth() + 1;
 
             if (m >= 8) {
-                return shiftWeekendToMonday(new Date(y, 8, 1));      // 當年 9/1
+                return shiftWeekendToMonday(new Date(y, 8, 1));
             } else if (m === 1) {
-                return shiftWeekendToMonday(new Date(y - 1, 8, 1));  // 去年 9/1
+                return shiftWeekendToMonday(new Date(y - 1, 8, 1));
             } else {
-                return shiftWeekendToMonday(new Date(y, 1, 11));     // 當年 2/11
+                return shiftWeekendToMonday(new Date(y, 1, 11));
             }
         }
 
@@ -365,7 +360,6 @@
             const overrideDt = parseDate(overrideStr);
             const autoDt = getAutoSchoolStartDate(now);
 
-            // 若手動覆寫的日期與自動推算日期相差超過 150 天，代表已跨學期，自動切回規律計算
             if (overrideDt && Math.abs(overrideDt - autoDt) < 150 * MS_PER_DAY) {
                 return overrideDt;
             }
