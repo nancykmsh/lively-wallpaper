@@ -1,148 +1,164 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+    <title>記事本數位與類比時鐘 - 絲滑全螢幕極簡版</title>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>記事本數位與類比時鐘 - 自動學期週次版</title>
+    
     <style>
-        :root {
-            --accent: #6aa84f;
-            --bg: #000000;
-            --clock-size: clamp(130px, 24vmin, 340px);
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        html, body {
+        /* CSS 樣式區 */
+        body {
+            background-color: #000000; 
+            color: #6aa84f;             
+            font-family: 'Comic Sans MS', cursive; 
+            
+            height: 100vh;
+            display: flex;
+            flex-direction: column; 
+            align-items: center;
             margin: 0;
             padding: 0;
-            width: 100%;
-            height: 100%;
-            background-color: var(--bg);
-            color: var(--accent);
-            font-family: 'Comic Sans MS', cursive, sans-serif;
-            overflow: hidden;
+            font-weight: normal; 
+            overflow: hidden; 
+            justify-content: center; 
         }
 
+        /* 主包裝器：讓內容盡可能佔滿空間，並加入游標指標提示可點擊 */
         #mainWrapper {
-            width: 100%;
-            height: 100%;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: space-evenly;
-            padding: 4vh 5vw;
-            cursor: pointer;
-        }
-
-        #clockContainer {
-            position: relative;
-            width: 100%;
-            max-width: 1800px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4vh;
-        }
-
-        #topRowContainer {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            font-size: clamp(28px, min(7vw, 11vh), 130px);
-            line-height: 1.1;
-        }
-
-        #timeRow {
-            width: 100%;
-            display: flex;
-            align-items: center;
+            padding-top: 0; 
+            padding-bottom: 0; 
+            cursor: pointer; 
+            width: 100vw;
+            height: 100vh;
             justify-content: center;
-            gap: clamp(24px, 5vw, 96px);
         }
 
+        /* 外部容器：控制時鐘主體寬度 */
+        #clockContainer {
+            display: flex;
+            flex-direction: column; 
+            align-items: center;
+            position: relative; 
+            padding: 0 2vw; 
+            width: 90vw; 
+        }
+
+        /* 頂部日期容器 - 實現左中右佈局 */
+        #topRowContainer {
+            display: flex;
+            justify-content: space-between; 
+            align-items: flex-end; 
+            width: 100%; 
+            margin-bottom: 3.5vw; 
+            line-height: 1; 
+        }
+
+        /* 輔助資訊字體 (8vw) */
+        #dateLabel, #dayOfWeek, #dateValue {
+            font-size: 8vw; 
+            font-weight: normal; 
+            padding: 0 1vw; 
+        }
+
+        /* 水平時間容器 */
+        #timeRow {
+            display: flex;
+            align-items: center; 
+            justify-content: center; 
+            gap: 5vw; 
+            margin: 3.5vw 0; 
+        }
+
+        /* 數位時鐘樣式 */
         #digitalTimeDisplay {
-            font-size: clamp(48px, min(14vw, 24vh), 260px);
-            line-height: 1;
-            letter-spacing: 2px;
-            white-space: nowrap;
+            font-size: 16vw; 
+            font-weight: normal; 
+            letter-spacing: 2px; 
+            line-height: 1; 
+            display: flex;
+            align-items: center;
+            justify-content: flex-end; 
         }
 
+        /* 類比時鐘樣式：主體最大化尺寸 (22vmin) */
         #analogClock {
+            --clock-size: 22vmin; 
             width: var(--clock-size);
             height: var(--clock-size);
-            border: clamp(4px, 0.65vw, 12px) solid var(--accent);
+            border: 0.8vw solid #6aa84f; 
             border-radius: 50%;
             position: relative;
-            flex-shrink: 0;
+            flex-shrink: 0; 
         }
-
+        
+        /* 指針通用樣式 */
         .hand {
             position: absolute;
-            bottom: 50%;
-            left: 50%;
-            transform-origin: bottom center;
-            background-color: var(--accent);
-            border-radius: 999px;
-            transform: translateX(-50%) rotate(0deg);
+            bottom: 50%; 
+            left: 50%; 
+            transform-origin: bottom center; 
+            background-color: #6aa84f;
+            border-radius: 50px;
+            transform: translateX(-50%) rotate(0deg); 
         }
 
-        .hour-hand {
-            width: clamp(4px, 0.55vw, 10px);
-            height: 28%;
-        }
-
-        .minute-hand {
-            width: clamp(3px, 0.38vw, 7px);
-            height: 38%;
-            opacity: 0.9;
-        }
-
-        .second-hand {
-            width: clamp(2px, 0.22vw, 4px);
-            height: 44%;
-            opacity: 0.8;
-        }
-
+        /* 指針尺寸使用 vmin */
+        .second-hand { width: 0.3vmin; height: 45%; opacity: 0.8; }
+        .minute-hand { width: 0.6vmin; height: 40%; opacity: 0.9; }
+        .hour-hand { width: 0.9vmin; height: 30%; }
+        
+        /* 週次顯示樣式 */
         #weekDisplay {
-            font-size: clamp(28px, min(7vw, 11vh), 130px);
-            line-height: 1.15;
+            font-size: 8vw; 
+            font-weight: normal; 
+            margin-top: 3.5vw; 
             text-align: center;
+            line-height: 1;
         }
 
+        /* 更改按鈕樣式 */
         #changeButton {
             position: absolute;
-            top: -12px;
-            right: 0;
-            opacity: 0;
-            transition: opacity 0.25s ease;
-            background-color: #f7b538;
-            color: #000000;
+            top: 0;
+            right: 1vw;
+            
+            opacity: 0; 
+            transition: opacity 0.3s ease; 
+            
+            background-color: #f7b538; 
+            color: #000000; 
             border: none;
-            border-radius: 6px;
-            padding: 8px 14px;
-            font-size: clamp(14px, 1.4vw, 22px);
-            font-family: inherit;
+            padding: 0.5vw 1vw;
             cursor: pointer;
-            z-index: 10;
+            border-radius: 5px;
+            font-family: inherit; 
+            font-weight: normal; 
+            z-index: 10; 
         }
 
-        #clockContainer:hover #changeButton,
-        #changeButton:focus {
-            opacity: 1;
+        /* 按鈕文字 */
+        #changeButtonText {
+            font-size: 2vw; 
+            color: #000000; 
+            line-height: 1;
         }
 
+        /* 游標移入 #clockContainer 時顯示按鈕 */
+        #clockContainer:hover #changeButton {
+            opacity: 1; 
+        }
+
+        /* 自訂開學日微調視窗（取代原生 prompt / alert） */
         #dateModal {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.75);
+            background: rgba(0, 0, 0, 0.78);
             align-items: center;
             justify-content: center;
-            z-index: 50;
+            z-index: 200;
             cursor: default;
         }
 
@@ -151,12 +167,12 @@
         }
 
         #dateModalBox {
-            width: min(90vw, 380px);
-            background: #141812;
-            border: 2px solid var(--accent);
+            background: #121710;
+            border: 2px solid #6aa84f;
             border-radius: 12px;
-            padding: 20px;
-            color: #e6f4df;
+            padding: 20px 24px;
+            width: min(90vw, 380px);
+            color: #d9f2ce;
             display: flex;
             flex-direction: column;
             gap: 12px;
@@ -164,7 +180,7 @@
 
         #dateModalBox label {
             font-size: 16px;
-            color: var(--accent);
+            color: #6aa84f;
         }
 
         #autoInfo {
@@ -174,22 +190,23 @@
 
         #schoolDateInput {
             width: 100%;
+            box-sizing: border-box;
             padding: 8px 10px;
             font-size: 16px;
             font-family: inherit;
             background: #000000;
             color: #ffffff;
-            border: 1px solid var(--accent);
+            border: 1px solid #6aa84f;
             border-radius: 6px;
         }
 
-        .modal-btns {
+        .modal-actions {
             display: flex;
             justify-content: flex-end;
             gap: 8px;
         }
 
-        .modal-btns button {
+        .modal-btn {
             padding: 6px 12px;
             font-size: 14px;
             font-family: inherit;
@@ -204,71 +221,78 @@
             color: #d6eccb;
         }
 
-        #cancelBtn {
-            background: #2c3528;
-            color: #e6f4df;
+        #cancelDateBtn {
+            background: #2b3328;
+            color: #d9f2ce;
         }
 
-        #saveBtn {
-            background: var(--accent);
+        #saveDateBtn {
+            background: #6aa84f;
             color: #000000;
         }
 
+        /* 狀態提示字 */
         #toastNotice {
             position: fixed;
             bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(106, 168, 79, 0.22);
-            color: #9be07d;
-            border: 1px solid rgba(106, 168, 79, 0.5);
+            background: rgba(106, 168, 79, 0.2);
+            color: #6aa84f;
             padding: 8px 16px;
-            border-radius: 999px;
+            border-radius: 20px;
             font-size: 14px;
             opacity: 0;
-            transition: opacity 0.25s ease;
+            transition: opacity 0.3s ease;
             pointer-events: none;
-            z-index: 60;
+            z-index: 300;
         }
 
+        /* === 核心物理補強：進入全螢幕時，強制隱藏所有游標 === */
         :fullscreen, :fullscreen * {
             cursor: none !important;
         }
     </style>
 </head>
 <body>
-    <div id="mainWrapper" onclick="handleWrapperClick(event)">
+    
+    <div id="mainWrapper" onclick="toggleFullscreen(event)">
+
         <div id="clockContainer">
+            
             <div id="topRowContainer">
                 <div id="dateLabel">Date</div>
-                <div id="dateValue">--/--</div>
-                <div id="dayOfWeek">---</div>
-            </div>
+                <div id="dateValue"></div>
+                <div id="dayOfWeek"></div>
+            </div>      
 
             <div id="timeRow">
-                <div id="digitalTimeDisplay">--:--</div>
+                <div id="digitalTimeDisplay"></div>
+
                 <div id="analogClock">
                     <div class="hand hour-hand" id="hourHand"></div>
                     <div class="hand minute-hand" id="minuteHand"></div>
                     <div class="hand second-hand" id="secondHand"></div>
                 </div>
             </div>
-
-            <button id="changeButton" type="button" onclick="openDateModal(event)">微調開學日</button>
+            
+            <button id="changeButton" type="button" onclick="openSchoolDateModal(event)">
+                <span id="changeButtonText">更改開學日</span>
+            </button>
         </div>
-
-        <div id="weekDisplay">Week 1</div>
+        
+        <div id="weekDisplay"></div> 
+    
     </div>
 
-    <div id="dateModal" onclick="handleBackdropClick(event)">
+    <!-- 自訂開學日微調視窗 -->
+    <div id="dateModal" onclick="handleModalBackdropClick(event)">
         <div id="dateModalBox">
             <label for="schoolDateInput">微調開學日期（遇春節或補班調整時使用）</label>
             <div id="autoInfo"></div>
             <input id="schoolDateInput" type="date">
-            <div class="modal-btns">
-                <button id="resetAutoBtn" type="button" onclick="resetToAuto()">恢復自動</button>
-                <button id="cancelBtn" type="button" onclick="closeDateModal()">取消</button>
-                <button id="saveBtn" type="button" onclick="saveDate()">儲存</button>
+            <div class="modal-actions">
+                <button id="resetAutoBtn" class="modal-btn" type="button" onclick="resetToAuto()">恢復自動</button>
+                <button id="cancelDateBtn" class="modal-btn" type="button" onclick="closeSchoolDateModal()">取消</button>
+                <button id="saveDateBtn" class="modal-btn" type="button" onclick="saveSchoolDate()">儲存</button>
             </div>
         </div>
     </div>
@@ -277,44 +301,45 @@
 
     <script>
         const OVERRIDE_KEY = 'SchoolStartDateOverride';
-        const MS_PER_DAY = 86400000;
-        const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-        const digitalEl = document.getElementById('digitalTimeDisplay');
-        const dateValEl = document.getElementById('dateValue');
-        const dayEl = document.getElementById('dayOfWeek');
-        const weekEl = document.getElementById('weekDisplay');
-        const hourHand = document.getElementById('hourHand');
-        const minuteHand = document.getElementById('minuteHand');
+        const MS_PER_DAY = 1000 * 60 * 60 * 24;
+        const WEEK_DISPLAY_ID = 'weekDisplay'; 
+        
+        const digitalDisplay = document.getElementById('digitalTimeDisplay');
         const secondHand = document.getElementById('secondHand');
-        const modalEl = document.getElementById('dateModal');
-        const dateInput = document.getElementById('schoolDateInput');
+        const minuteHand = document.getElementById('minuteHand');
+        const hourHand = document.getElementById('hourHand');
+        const dateModal = document.getElementById('dateModal');
+        const schoolDateInput = document.getElementById('schoolDateInput');
         const autoInfoEl = document.getElementById('autoInfo');
-        const toastEl = document.getElementById('toastNotice');
 
+        let wakeLock = null;
         let fallbackOverride = null;
         let toastTimer = null;
 
-        function pad2(n) {
-            return n < 10 ? '0' + n : String(n);
+        function pad2(num) {
+            return (num < 10 ? "0" : "") + num;
         }
 
         function formatDateStr(dt) {
             return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
         }
 
-        function parseDate(str) {
-            if (!str || typeof str !== 'string') return null;
-            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim());
-            if (!m) return null;
-            const y = Number(m[1]);
-            const mo = Number(m[2]);
-            const d = Number(m[3]);
-            const dt = new Date(y, mo - 1, d);
-            if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) {
+        function parseLocalDate(dateStr) {
+            if (!dateStr || typeof dateStr !== 'string') return null;
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+            if (!match) return null;
+            const year = Number(match[1]);
+            const month = Number(match[2]);
+            const day = Number(match[3]);
+            const date = new Date(year, month - 1, day);
+            if (
+                date.getFullYear() !== year ||
+                date.getMonth() !== month - 1 ||
+                date.getDate() !== day
+            ) {
                 return null;
             }
-            return dt;
+            return date;
         }
 
         function shiftWeekendToMonday(dateObj) {
@@ -356,8 +381,7 @@
         }
 
         function getEffectiveStartDate(now = new Date()) {
-            const overrideStr = getOverrideDate();
-            const overrideDt = parseDate(overrideStr);
+            const overrideDt = parseLocalDate(getOverrideDate());
             const autoDt = getAutoSchoolStartDate(now);
 
             if (overrideDt && Math.abs(overrideDt - autoDt) < 150 * MS_PER_DAY) {
@@ -366,105 +390,160 @@
             return autoDt;
         }
 
-        function calcWeekText(now = new Date()) {
-            const start = getEffectiveStartDate(now);
-            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            const week1Start = new Date(start.getFullYear(), start.getMonth(), start.getDate() - start.getDay());
-            const diffDays = Math.floor((today - week1Start) / MS_PER_DAY);
-            const weekNum = Math.floor(diffDays / 7) + 1;
-
-            if (weekNum <= 0) {
-                const daysUntil = Math.ceil((start - today) / MS_PER_DAY);
-                return `距離開學還有 ${daysUntil} 天`;
-            }
-            return `Week ${weekNum}`;
-        }
-
-        function openDateModal(e) {
-            if (e) e.stopPropagation();
+        function openSchoolDateModal(event) {
+            if (event) event.stopPropagation();
             const autoDt = getAutoSchoolStartDate();
             const effectiveDt = getEffectiveStartDate();
             autoInfoEl.textContent = `目前規則自動推算開學日：${formatDateStr(autoDt)}`;
-            dateInput.value = formatDateStr(effectiveDt);
-            modalEl.classList.add('open');
+            schoolDateInput.value = formatDateStr(effectiveDt);
+            dateModal.classList.add('open');
         }
 
-        function closeDateModal() {
-            modalEl.classList.remove('open');
+        function closeSchoolDateModal() {
+            dateModal.classList.remove('open');
         }
 
-        function handleBackdropClick(e) {
-            if (e.target === modalEl) closeDateModal();
+        function handleModalBackdropClick(event) {
+            if (event.target === dateModal) {
+                closeSchoolDateModal();
+            }
         }
 
-        function saveDate() {
-            const val = dateInput.value.trim();
-            if (!parseDate(val)) {
-                showToast('請輸入有效日期');
+        function saveSchoolDate() {
+            const rawValue = schoolDateInput.value.trim();
+            if (!parseLocalDate(rawValue)) {
+                showToast("請輸入有效的日期");
                 return;
             }
-            setOverrideDate(val);
-            closeDateModal();
-            showToast(`已微調本學期開學日：${val}`);
-            render();
+            setOverrideDate(rawValue);
+            closeSchoolDateModal();
+            showToast(`已微調本學期開學日：${rawValue}`);
+            updateClock();
         }
 
         function resetToAuto() {
             setOverrideDate(null);
             const autoStr = formatDateStr(getAutoSchoolStartDate());
-            closeDateModal();
+            closeSchoolDateModal();
             showToast(`已恢復自動推算：${autoStr}`);
-            render();
+            updateClock();
         }
 
-        function showToast(msg) {
-            toastEl.textContent = msg;
-            toastEl.style.opacity = '1';
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toastEl.style.opacity = '0';
-            }, 2200);
+        function calculateWeekNumber(now = new Date()) {
+            const startDate = getEffectiveStartDate(now);
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            
+            const startDayOfWeek = startDate.getDay(); 
+            const weekOneStart = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() - startDayOfWeek);
+            
+            const diffTime = today.getTime() - weekOneStart.getTime();
+            const diffDays = Math.ceil(diffTime / MS_PER_DAY);
+            
+            const weekNumber = Math.floor(diffDays / 7) + 1;
+            if (weekNumber <= 0) {
+                const daysUntil = Math.ceil((startDate - today) / MS_PER_DAY);
+                return `距離開學還有 ${daysUntil} 天`;
+            }
+            return `Week ${weekNumber}`;
         }
 
-        function handleWrapperClick(e) {
-            if (modalEl.classList.contains('open')) return;
-            if (e.target.closest('#changeButton') || e.target.closest('#dateModalBox')) return;
+        // 優雅的機械錶配速前進 (60 FPS 循環)
+        function updateClock() {
+            var now = new Date(); 
+            var hours = now.getHours(); 
+            var minutes = now.getMinutes();
+            var seconds = now.getSeconds();
+            var milliseconds = now.getMilliseconds(); 
+            
+            // 1. 數位時間與冒號閃爍：穩定配合秒數奇偶
+            const separator = (seconds % 2 === 0) ? ":" : " "; 
+            var timeString = `${pad2(hours)}${separator}${pad2(minutes)}`; 
+            digitalDisplay.innerHTML = timeString;
+
+            // 2. 類比指針更新（加入高精度毫秒，緩慢平滑前進）
+            const preciseSeconds = seconds + milliseconds / 1000;
+            const preciseMinutes = minutes + preciseSeconds / 60;
+            const preciseHours = (hours % 12) + preciseMinutes / 60;
+
+            const secondsDegree = (preciseSeconds / 60) * 360; 
+            const minutesDegree = (preciseMinutes / 60) * 360;
+            const hoursDegree = (preciseHours / 12) * 360;
+
+            secondHand.style.transform = `translateX(-50%) rotate(${secondsDegree}deg)`;
+            minuteHand.style.transform = `translateX(-50%) rotate(${minutesDegree}deg)`;
+            hourHand.style.transform = `translateX(-50%) rotate(${hoursDegree}deg)`;
+
+            // 3. 更新日期和週次
+            var month = now.getMonth() + 1; 
+            var day = now.getDate();
+            var dayOfWeek = now.getDay(); 
+            var weekdaysAbbr = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+            var dateValueString = `${month}/${day}`;
+            var dayOfWeekString = `${weekdaysAbbr[dayOfWeek]}`;
+
+            document.getElementById('dateValue').innerHTML = dateValueString; 
+            document.getElementById('dayOfWeek').innerHTML = dayOfWeekString; 
+
+            const weekElement = document.getElementById(WEEK_DISPLAY_ID);
+            if (weekElement) {
+                weekElement.innerHTML = calculateWeekNumber(now);
+            }
+            
+            requestAnimationFrame(updateClock);
+        }
+
+        // === 全螢幕切換功能 ===
+        function toggleFullscreen(event) {
+            if (dateModal.classList.contains('open')) return;
+            if (event.target.closest('#changeButton') || event.target.closest('#dateModalBox')) return;
 
             if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
                 document.documentElement.requestFullscreen()
-                    .then(() => showToast('已進入全螢幕'))
-                    .catch(() => showToast('桌布模式不支援全螢幕'));
+                    .then(() => {
+                        showToast("已開啟全螢幕並常亮");
+                        requestWakeLock(); 
+                    })
+                    .catch(() => {
+                        showToast("桌布模式下無法切換全螢幕");
+                    });
             } else if (document.fullscreenElement && document.exitFullscreen) {
                 document.exitFullscreen().catch(() => {});
             }
         }
 
-        function render() {
-            const now = new Date();
-            const h = now.getHours();
-            const m = now.getMinutes();
-            const s = now.getSeconds();
-            const ms = now.getMilliseconds();
-
-            const sep = s % 2 === 0 ? ':' : ' ';
-            digitalEl.textContent = `${pad2(h)}${sep}${pad2(m)}`;
-
-            const ps = s + ms / 1000;
-            const pm = m + ps / 60;
-            const ph = (h % 12) + pm / 60;
-
-            secondHand.style.transform = `translateX(-50%) rotate(${(ps / 60) * 360}deg)`;
-            minuteHand.style.transform = `translateX(-50%) rotate(${(pm / 60) * 360}deg)`;
-            hourHand.style.transform = `translateX(-50%) rotate(${(ph / 12) * 360}deg)`;
-
-            dateValEl.textContent = `${now.getMonth() + 1}/${now.getDate()}`;
-            dayEl.textContent = WEEKDAYS[now.getDay()];
-            weekEl.textContent = calcWeekText(now);
-
-            requestAnimationFrame(render);
+        // === 防休眠 (Wake Lock) 功能 ===
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                } catch (err) {}
+            }
         }
 
-        requestAnimationFrame(render);
+        // 監聽全螢幕狀態變化
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement) {
+                showToast("已退出全螢幕模式");
+                if (wakeLock !== null) {
+                    wakeLock.release().catch(() => {});
+                    wakeLock = null;
+                }
+            }
+        });
+
+        // 輕量提示字功能
+        function showToast(text) {
+            const toast = document.getElementById('toastNotice');
+            toast.innerText = text;
+            toast.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 2500);
+        }
+
+        requestAnimationFrame(updateClock);
     </script>
+
 </body>
 </html>
