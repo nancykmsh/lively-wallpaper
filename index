@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>記事本數位與類比時鐘 - 絲滑全螢幕極簡版</title>
+    <meta charset="UTF-8">
+    
+    <style>
+        /* CSS 樣式區 */
+        body {
+            background-color: #000000; 
+            color: #6aa84f;             
+            font-family: 'Comic Sans MS', cursive; 
+            height: 100vh;
+            display: flex;
+            flex-direction: column; 
+            align-items: center;
+            margin: 0;
+            padding: 0;
+            font-weight: normal; 
+            overflow: hidden; 
+            justify-content: center; 
+        }
+
+        /* 主包裝器 */
+        #mainWrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 0; 
+            padding-bottom: 0; 
+            cursor: pointer; 
+            width: 100vw;
+            height: 100vh;
+            justify-content: center;
+        }
+
+        /* 外部容器：控制時鐘主體寬度 */
+        #clockContainer {
+            display: flex;
+            flex-direction: column; 
+            align-items: center;
+            position: relative; 
+            padding: 0 2vw; 
+            width: 90vw; 
+        }
+
+        /* 頂部日期容器 */
+        #topRowContainer {
+            display: flex;
+            justify-content: space-between; 
+            align-items: flex-end; 
+            width: 100%; 
+            margin-bottom: 3.5vw; 
+            line-height: 1; 
+        }
+
+        /* 輔助資訊字體 (8vw) */
+        #dateLabel, #dayOfWeek, #dateValue {
+            font-size: 8vw; 
+            font-weight: normal; 
+            padding: 0 1vw; 
+        }
+
+        /* 水平時間容器 */
+        #timeRow {
+            display: flex;
+            align-items: center; 
+            justify-content: center; 
+            gap: 5vw; 
+            margin: 3.5vw 0; 
+        }
+
+        /* 數位時鐘樣式 */
+        #digitalTimeDisplay {
+            font-size: 16vw; 
+            font-weight: normal; 
+            letter-spacing: 2px; 
+            line-height: 1; 
+            height: var(--clock-size); 
+            display: flex;
+            align-items: center;
+            justify-content: flex-end; 
+        }
+
+        /* 類比時鐘樣式 */
+        #analogClock {
+            --clock-size: 22vmin; 
+            width: var(--clock-size);
+            height: var(--clock-size);
+            border: 0.8vw solid #6aa84f; 
+            border-radius: 50%;
+            position: relative;
+            flex-shrink: 0; 
+        }
+        
+        /* 指針通用樣式 */
+        .hand {
+            position: absolute;
+            bottom: 50%; 
+            left: 50%; 
+            transform-origin: bottom center; 
+            background-color: #6aa84f;
+            border-radius: 50px;
+            transform: translateX(-50%) rotate(0deg); 
+        }
+
+        .second-hand { width: 0.3vmin; height: 45%; opacity: 0.8; }
+        .minute-hand { width: 0.6vmin; height: 40%; opacity: 0.9; }
+        .hour-hand { width: 0.9vmin; height: 30%; }
+        
+        /* 週次顯示樣式 */
+        #weekDisplay {
+            font-size: 8vw; 
+            font-weight: normal; 
+            margin-top: 3.5vw; 
+            text-align: center;
+            line-height: 1;
+        }
+
+        /* 更改按鈕樣式 */
+        #changeButton {
+            position: absolute;
+            top: 0;
+            right: 1vw;
+            opacity: 0; 
+            transition: opacity 0.3s ease; 
+            background-color: #f7b538; 
+            color: #000000; 
+            border: none;
+            padding: 0.5vw 1vw;
+            cursor: pointer;
+            border-radius: 5px;
+            font-family: inherit; 
+            font-size: 100%; 
+            font-weight: normal; 
+            z-index: 10; 
+        }
+
+        #changeButtonText {
+            font-size: 2vw; 
+            color: #000000; 
+            line-height: 1;
+        }
+
+        #clockContainer:hover #changeButton {
+            opacity: 1; 
+        }
+
+        /* 狀態提示字 */
+        #toastNotice {
+            position: fixed;
+            bottom: 20px;
+            background: rgba(106, 168, 79, 0.2);
+            color: #6aa84f;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* === 新增：網頁內建自訂彈窗樣式 (取代 prompt / alert) === */
+        #dateModalOverlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: none; /* 預設隱藏 */
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        #dateModalBox {
+            background: #141414;
+            border: 2px solid #6aa84f;
+            border-radius: 12px;
+            padding: 24px 32px;
+            text-align: center;
+            color: #6aa84f;
+            box-shadow: 0 0 20px rgba(106, 168, 79, 0.3);
+            max-width: 90vw;
+        }
+
+        #dateModalBox h3 {
+            margin-top: 0;
+            font-size: 20px;
+            font-weight: normal;
+        }
+
+        #schoolDateInput {
+            background: #000;
+            color: #6aa84f;
+            border: 1px solid #6aa84f;
+            padding: 8px 12px;
+            font-size: 18px;
+            border-radius: 6px;
+            font-family: inherit;
+            margin: 12px 0 20px 0;
+            color-scheme: dark; /* 讓日曆圖示變成深色模式白色圖標 */
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            padding: 8px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        #saveDateBtn {
+            background: #6aa84f;
+            color: #000;
+            font-weight: bold;
+        }
+
+        #cancelDateBtn {
+            background: #333;
+            color: #ccc;
+        }
+
+        :fullscreen, :fullscreen * {
+            cursor: none !important;
+        }
+    </style>
+</head>
+<body>
+    
+    <div id="mainWrapper" onclick="toggleFullscreen(event)">
+        <div id="clockContainer">
+            <div id="topRowContainer">
+                <div id="dateLabel">Date</div>
+                <div id="dateValue"></div>
+                <div id="dayOfWeek"></div>
+            </div>      
+
+            <div id="timeRow">
+                <div id="digitalTimeDisplay"></div>
+
+                <div id="analogClock">
+                    <div class="hand hour-hand" id="hourHand"></div>
+                    <div class="hand minute-hand" id="minuteHand"></div>
+                    <div class="hand second-hand" id="secondHand"></div>
+                </div>
+            </div>
+            
+            <button id="changeButton" onclick="event.stopPropagation(); openDateModal()">
+                <span id="changeButtonText">更改開學日</span>
+            </button>
+        </div>
+        
+        <div id="weekDisplay"></div> 
+    </div>
+
+    <!-- 新增：自訂開學日設定彈窗 -->
+    <div id="dateModalOverlay" onclick="event.stopPropagation()">
+        <div id="dateModalBox">
+            <h3>請選擇您的開學日期</h3>
+            <input type="date" id="schoolDateInput">
+            <div class="modal-buttons">
+                <button class="modal-btn" id="cancelDateBtn" onclick="closeDateModal()">取消</button>
+                <button class="modal-btn" id="saveDateBtn" onclick="saveSchoolDate()">儲存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastNotice"></div>
+
+    <script>
+        const START_DATE_KEY = 'SchoolStartDate';
+        const MS_PER_DAY = 1000 * 60 * 60 * 24;
+        const WEEK_DISPLAY_ID = 'weekDisplay'; 
+        
+        const digitalDisplay = document.getElementById('digitalTimeDisplay');
+        const secondHand = document.getElementById('secondHand');
+        const minuteHand = document.getElementById('minuteHand');
+        const hourHand = document.getElementById('hourHand');
+        const dateModal = document.getElementById('dateModalOverlay');
+        const dateInput = document.getElementById('schoolDateInput');
+
+        let wakeLock = null;
+
+        // 開啟自訂彈窗
+        function openDateModal() {
+            const storedDate = localStorage.getItem(START_DATE_KEY);
+            if (storedDate) {
+                dateInput.value = storedDate;
+            }
+            dateModal.style.display = 'flex';
+        }
+
+        // 關閉自訂彈窗
+        function closeDateModal() {
+            dateModal.style.display = 'none';
+        }
+
+        // 儲存開學日期
+        function saveSchoolDate() {
+            const userInput = dateInput.value;
+            if (userInput) {
+                localStorage.setItem(START_DATE_KEY, userInput);
+                showToast(`開學日已儲存為：${userInput}`);
+                closeDateModal();
+            } else {
+                showToast("請選擇有效的日期");
+            }
+        }
+
+        // 檢查是否初次設定（不阻塞主畫面載入）
+        function checkInitialSchoolDate() {
+            let storedDate = localStorage.getItem(START_DATE_KEY);
+            if (!storedDate) {
+                openDateModal();
+            }
+        }
+
+        function calculateWeekNumber(startDateStr) {
+            const startDate = new Date(startDateStr);
+            const today = new Date();
+            
+            const startDayOfWeek = startDate.getDay(); 
+            const weekOneStart = new Date(startDate.getTime());
+            weekOneStart.setDate(startDate.getDate() - startDayOfWeek);
+            
+            weekOneStart.setHours(0, 0, 0, 0); 
+            today.setHours(0, 0, 0, 0); 
+
+            const diffTime = today.getTime() - weekOneStart.getTime();
+            const diffDays = Math.ceil(diffTime / MS_PER_DAY);
+            
+            const weekNumber = Math.floor(diffDays / 7) + 1;
+            return `Week ${weekNumber}`;
+        }
+
+        function updateClock() {
+            var now = new Date(); 
+            var hours = now.getHours(); 
+            var minutes = now.getMinutes();
