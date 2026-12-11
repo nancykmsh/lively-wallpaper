@@ -344,3 +344,71 @@
             var now = new Date(); 
             var hours = now.getHours(); 
             var minutes = now.getMinutes();
+const secondsDegree = (preciseSeconds / 60) * 360;
+const minutesDegree = (preciseMinutes / 60) * 360;
+const hoursDegree = (preciseHours / 12) * 360;
+secondHand.style.transform = translateX(-50%) rotate(${secondsDegree}deg);
+minuteHand.style.transform = translateX(-50%) rotate(${minutesDegree}deg);
+hourHand.style.transform = translateX(-50%) rotate(${hoursDegree}deg);
+var month = now.getMonth() + 1;
+var day = now.getDate();
+var dayOfWeek = now.getDay();
+var weekdaysAbbr = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+var dateValueString = ${month}/${day};
+var dayOfWeekString = ${weekdaysAbbr[dayOfWeek]};
+document.getElementById('dateValue').innerHTML = dateValueString;
+document.getElementById('dayOfWeek').innerHTML = dayOfWeekString;
+const storedDate = localStorage.getItem(START_DATE_KEY);
+const weekElement = document.getElementById(WEEK_DISPLAY_ID);
+if (weekElement) {
+if (storedDate) {
+weekElement.innerHTML = calculateWeekNumber(storedDate);
+} else {
+weekElement.innerHTML = ❌ 尚未設定開學日;
+}
+}
+requestAnimationFrame(updateClock);
+}
+function toggleFullscreen(event) {
+if (event.target.closest('#changeButton') || event.target.closest('#dateModalOverlay')) return;
+if (!document.fullscreenElement) {
+document.documentElement.requestFullscreen()
+.then(() => {
+showToast("已開啟全螢幕並常亮");
+requestWakeLock();
+})
+.catch(err => {
+console.log(無法啟用全螢幕: ${err.message});
+});
+} else {
+document.exitFullscreen();
+}
+}
+async function requestWakeLock() {
+if ('wakeLock' in navigator) {
+try {
+wakeLock = await navigator.wakeLock.request('screen');
+} catch (err) {
+console.log(防休眠啟用失敗: ${err.message});
+}
+}
+}
+document.addEventListener('fullscreenchange', () => {
+if (!document.fullscreenElement) {
+showToast("已退出全螢幕模式");
+if (wakeLock !== null) {
+wakeLock.release();
+wakeLock = null;
+}
+}
+});
+function showToast(text) {
+const toast = document.getElementById('toastNotice');
+toast.innerText = text;
+toast.style.opacity = '1';
+setTimeout(() => {
+toast.style.opacity = '0';
+}, 2500);
+}
+requestAnimationFrame(updateClock);
+checkInitialSchoolDate();
